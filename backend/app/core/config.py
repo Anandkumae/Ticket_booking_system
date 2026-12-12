@@ -11,6 +11,14 @@ _INSECURE_SECRET_PLACEHOLDERS = {
 }
 
 
+def normalize_database_url(database_url: str) -> str:
+    """Select the installed psycopg 3 driver for provider PostgreSQL URLs."""
+    for scheme in ("postgres://", "postgresql://"):
+        if database_url.startswith(scheme):
+            return "postgresql+psycopg://" + database_url[len(scheme) :]
+    return database_url
+
+
 class Settings(BaseSettings):
     """Application settings loaded from environment variables and .env files."""
 

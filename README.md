@@ -153,6 +153,8 @@ Captured from the running app with seeded event data:
 
 Public source repository: <https://github.com/Anandkumae/Ticket_booking_system>.
 
+For a Render backend Docker service, set the root directory to `backend` so the Docker build context contains the backend files. Attach a Render PostgreSQL database and set the service's `DATABASE_URL` to that database's internal URL. The backend accepts Render's standard `postgresql://` URL and selects its installed psycopg 3 driver automatically. Also set a unique `SECRET_KEY` of at least 32 bytes, `APP_ENV=production`, and `DEBUG=false`.
+
 No cloud deployment URL is currently active. Container definitions and CI configuration are in the repository. Local assessment commits may need to be pushed before the public repository reflects them; a verified Git bundle is also available as `TicketBookingSystem-assessment.bundle`.
 
 ## My AI Usage
