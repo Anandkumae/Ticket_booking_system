@@ -2,8 +2,6 @@ import io
 import logging
 import os
 import uuid
-from datetime import UTC, datetime
-from decimal import Decimal
 
 import qrcode
 from reportlab.lib import colors
@@ -11,7 +9,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
-from app.models import Booking, Event, Ticket, TicketStatus
+from app.models import Booking, BookingStatus, Event, Ticket, TicketStatus
 from app.repositories.booking_repository import BookingRepository
 
 logger = logging.getLogger("app.ticket")

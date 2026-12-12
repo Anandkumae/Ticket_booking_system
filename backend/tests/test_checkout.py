@@ -7,7 +7,6 @@ from types import SimpleNamespace
 from typing import cast
 from unittest.mock import Mock
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.engine import Engine
