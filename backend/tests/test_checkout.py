@@ -3,7 +3,9 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import cast
+from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -122,6 +124,47 @@ def test_booking_ticket_pdf_generates_with_default_reportlab_fonts() -> None:
     pdf_bytes = service.generate_booking_pdf(booking, event, [ticket])
 
     assert pdf_bytes.startswith(b"%PDF-")
+
+
+def test_ticket_verification_returns_public_event_details(monkeypatch) -> None:
+    ticket_code = "VERIFY-TICKET-1"
+    booking_id = uuid.uuid4()
+    event_datetime = datetime.now(UTC) + timedelta(days=1)
+    ticket = SimpleNamespace(
+        ticket_code=ticket_code,
+        status=TicketStatus.ACTIVE.value,
+        booking_id=booking_id,
+        attendee_name="Alex Guest",
+    )
+    booking = SimpleNamespace(
+        status="confirmed",
+        event_id=uuid.uuid4(),
+    )
+    event = SimpleNamespace(
+        name="Verification Event",
+        event_datetime=event_datetime,
+        venue="Main Hall",
+    )
+    repository = Mock(spec=BookingRepository)
+    repository.get_booking.return_value = booking
+    repository.get_event.return_value = event
+    service = TicketService(booking_repository=repository)
+    monkeypatch.setattr(
+        service,
+        "get_ticket_by_token",
+        lambda token: ticket if token == ticket_code else None,
+    )
+
+    result = service.verify_ticket(ticket_code)
+
+    assert result == {
+        "ticket_code": ticket_code,
+        "status": TicketStatus.ACTIVE.value,
+        "event_name": "Verification Event",
+        "event_datetime": event_datetime.isoformat(),
+        "venue": "Main Hall",
+        "attendee_name": "Alex G.",
+    }
 
 
 def test_authenticated_ticket_download_returns_pdf_with_cors(
