@@ -18,7 +18,11 @@ from app.services.auth_service import bootstrap_admin
 def test_production_rejects_default_or_short_secret_key() -> None:
     """Production settings reject placeholder secrets, short keys, and debug=True."""
     with pytest.raises(ValidationError):
-        Settings(app_env="production", _env_file=None)  # type: ignore[call-arg]
+        Settings(
+            app_env="production",
+            secret_key="change-this-in-production-use-a-long-random-secret",
+            _env_file=None,  # type: ignore[call-arg]
+        )
 
     with pytest.raises(ValidationError):
         Settings(
