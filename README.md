@@ -26,47 +26,54 @@ This project implements a layered, database-enforced booking platform that guara
 
 ## 3. Technology Stack
 
-| Layer | Technologies |
-|---|---|
-| **Frontend** | React 18, TypeScript 5.6, Vite 6, Tailwind CSS 3, React Router 7, Axios |
-| **Backend API** | Python 3.13, FastAPI, Pydantic v2, `pydantic-settings`, Uvicorn |
+The original feature set is represented by two bundled commits (`6601b71`, `315d5ed`), so its original Red-Green-Refactor chronology cannot be verified from Git history. Follow-up backend changes use a test-first workflow. The ticket verification fix demonstrates it:
+
+1. **Red** (`45de58f`): Added a regression test; it failed with `NameError: BookingStatus is not defined`.
+2. **Green** (`b1b605a`): Imported the missing status enum; the regression passed.
+3. **Refactor** (`8db9c9d`): Cleaned backend Ruff findings and reran the full test suite.
 | **Security** | Argon2 (`pwdlib[argon2]`), JWT (`PyJWT`), `email-validator`, `CORSMiddleware` |
 | **Data & Migrations** | PostgreSQL 16, SQLAlchemy 2.x, `psycopg` 3, Alembic |
 | **Testing & Quality** | Pytest, FastAPI `TestClient`, Ruff, Vitest, React Testing Library, `jsdom` |
 | **CI/CD & Packaging** | GitHub Actions, Docker Compose, multi-stage backend & Nginx frontend Dockerfiles |
 
----
-
-## 4. Architecture Overview
-
-```
-React SPA (pages, components, hooks, AuthContext, Axios client)
-        │  HTTPS / JSON + Bearer JWT
+| Backend Lint | `ruff check backend/app backend/tests` | Passed (`All checks passed!`) |
+| Backend Test Suite | `backend/.venv/Scripts/python.exe -m pytest backend/tests -q` | **98 passed** |
+| Frontend Interaction Tests | `npm --prefix frontend test` | **8 passed** |
+| Frontend TypeScript + Production Build | `npm --prefix frontend run build` | Passed (`tsc -b` and Vite production build) |
         ▼
 FastAPI API Layer (routes, Pydantic schemas, Depends() injection)
         │
-        ▼
+Captured from the running application with seeded event data:
+
+![Events dashboard](docs/screenshots/events-dashboard.png)
+
+![Event details](docs/screenshots/event-details.png)
 Service Layer (business rules, ACID transaction boundaries, RBAC helpers)
         │
         ▼
+Public source repository: [Ticket_booking_system](https://github.com/Anandkumae/Ticket_booking_system).
+
 Repository Layer (SQLAlchemy 2.x queries, atomic conditional UPDATEs)
         │
         ▼
 PostgreSQL 16 (UNIQUE, CHECK, FOREIGN KEY ON DELETE RESTRICT, indexes)
-```
+- **GitHub Copilot Chat (VS Code):** Used in this assessment session to trace frontend/backend ticket-download failures, validate CORS behavior and PDF handling, add test-first backend coverage, resolve the ticket-verification `NameError`, remove the frontend download controls at the user's direction, and update this documentation.
+- **Other tools:** No ChatGPT or Cursor usage is documented in the available workspace. Disclose any use outside these Copilot sessions and add its unedited session export to `prompts/` before submission.
 
 - **Repository layout:**
   - `.github/workflows/ci.yml`: Automated backend & frontend CI pipeline with step summary reporting.
-  - `backend/`: FastAPI application (`app/`), Alembic migrations (`alembic/`), tests (`tests/`), and `Dockerfile`.
+- Rejected an early rupee-glyph explanation after a direct ReportLab check showed that glyph rendered successfully; reverted that unsupported change. Added a regression test for ticket verification, observed the `BookingStatus` `NameError`, then fixed it.
+- Kept authentication and authorization enabled while removing the ticket-download UI and its unused frontend API/blob helpers.
   - `frontend/`: React + TypeScript + Tailwind SPA (`src/`), Vitest suite (`src/__tests__/`), `Dockerfile`, and `nginx.conf`.
   - `docs/`: Detailed engineering and critical-thinking docs ([architecture.md](docs/architecture.md), [database-schema.md](docs/database-schema.md), [security.md](docs/security.md), [events-design.md](docs/events-design.md), [booking-engine.md](docs/booking-engine.md), [booking-cancellation.md](docs/booking-cancellation.md), [frontend.md](docs/frontend.md), [integration.md](docs/integration.md), [security-reliability-review.md](docs/security-reliability-review.md), [ci-cd-and-performance.md](docs/ci-cd-and-performance.md), [test-report.md](docs/test-report.md)).
 
----
+- Verified with `98` backend Pytest tests, repository-wide Ruff checks, `8` Vitest interaction tests, a successful TypeScript/Vite production build, and live Uvicorn + Vite HTTP/CORS probes.
 
 ## 5. Database Design
 
 Normalized 3-table PostgreSQL schema with UUID primary keys, `TIMESTAMPTZ` timestamps, and `NUMERIC` monetary columns (full ER diagram and rationale in [docs/database-schema.md](docs/database-schema.md)):
-
+- Copilot sped up code navigation and regression-test authoring, but an initial diagnosis was wrong; checking it against runtime behavior prevented an unsupported fix. AI-generated changes were reviewed against tests and the running application.
+- Complete raw Copilot conversation exports are not available in the local session store; its indexed assistant responses are truncated. See [prompts/README.md](prompts/README.md). Add complete, unedited exports before treating the submission as complete.
 - **`users`**: `id` (UUID PK), `name`, `email` (`UNIQUE`), `password_hash`, `role` (`CHECK (role IN ('admin', 'user'))`), `created_at`.
 - **`events`**: `id` (UUID PK), `event_code` (`UNIQUE`), `name`, `venue`, `category` (indexed), `event_datetime` (`TIMESTAMPTZ`, indexed), `ticket_price` (`NUMERIC(10, 2)`, `CHECK >= 0`), `available_seats` (`INTEGER`, `CHECK >= 0`), composite index `(category, event_datetime)`.
 - **`bookings`**: `id` (UUID PK), `user_id` (FK -> `users.id ON DELETE RESTRICT`, indexed), `event_id` (FK -> `events.id ON DELETE RESTRICT`, indexed), `tickets` (`CHECK > 0`), `total_price` (`NUMERIC(12, 2)`, `CHECK >= 0`), `booked_at` (`TIMESTAMPTZ`), `status` (`CHECK (status IN ('confirmed', 'cancelled'))`), composite indexes `(user_id, booked_at)` and `(event_id, status)`.

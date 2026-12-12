@@ -1,51 +1,45 @@
 # Test Execution Report
 
-This report records the verified automated test, migration, lint, and build checks executed on the **Event Ticket Booking System**.
+Latest verified checks for the **Event Ticket Booking System**, run on December 12, 2026.
 
----
+## Environment
 
-## 1. Test Environment
+- OS: Windows (`win32`)
+- Python: 3.13.7 (`backend/.venv`)
+- Node.js / npm: v20.20.2 / 10.8.2
+- Database: PostgreSQL test database configured by `backend/tests/conftest.py`
 
-- **OS:** Windows (`win32`)
-- **Python:** 3.13.7 (`backend/.venv`)
-- **Node.js / npm:** v20.20.2 / 10.8.2
-- **Database:** PostgreSQL 16 Alpine (`docker-compose.yml`, container `ticket_booking_postgres` on port `5433`, fresh test DB `ticket_booking_test`)
+## Backend
 
----
-
-## 2. Clean Database Migration Check
-
-Verified by dropping and recreating `ticket_booking_test`, then running `alembic upgrade head`:
-- `0001_baseline`: initial baseline
-- `131844be5f6d`: `create users events and bookings tables` (`users`, `events`, `bookings`, PKs, `UNIQUE`, `CHECK`, `FOREIGN KEY ... ON DELETE RESTRICT`, and indexes)
-- Verified reversibility via `alembic downgrade base` followed by `alembic upgrade head`.
-
----
-
-## 3. Backend Test Suite (`pytest -v` — 78 Passed)
-
-| Test Module | Count | Coverage Summary |
+| Check | Command | Result |
 |---|---|---|
-| `tests/test_health.py` | 2 | Live PostgreSQL `200 OK` health check; `503` degraded handling |
-| `tests/test_models.py` | 12 | UUID PKs, `Decimal` prices, `TIMESTAMPTZ`, 1:N relationships, `UNIQUE`, `CHECK`, FK enforcement, `ON DELETE RESTRICT` |
-| `tests/test_auth.py` | 18 | Registration, Argon2 hashing, role escalation prevention, duplicate email (`409`), invalid email/password (`422`), login (`200`/`401`), missing/expired/forged JWT (`401`), normal-user `403` vs. admin `200` |
-| `tests/test_events.py` | 11 | Admin event CRUD, duplicate `event_code` (`409`), `404` handling, upcoming-only pagination, multi-filter search, seat additions & negative rejection, delete protection when bookings exist |
-| `tests/test_bookings.py` | 14 | `StrictInt` validation unit test, booking calculation & price snapshot, insufficient inventory (`409`), invalid/zero/negative/decimal quantities (`422`), past event (`400`), `404`, `401`, `/api/bookings/my`, rollback on mid-tx error, 2-user race (`5` seats, `4+4`), 10-user burst (`5` seats) |
-| `tests/test_cancellations.py` | 8 | Owner cancel + seat restoration + soft-delete retention, non-owner `403`, `404`, `401`, repeat cancel `409`, started event `400`, mid-tx rollback, 5-thread concurrent cancel race |
-| `tests/test_e2e_journeys.py` | 5 | End-to-end Scenarios 1–5 (user booking journey, admin event lifecycle, cancel & restore, cross-user reject, concurrent last seats) |
-| `tests/test_security_and_reliability.py` | 8 | Production `SECRET_KEY`/`DEBUG` guard, JWT missing `exp` rejection, SQLi & `ILIKE` wildcard safety, oversized query param `422`, CORS preflight restrictions, sanitized `500` error, N+1 query count (`<= 3` `SELECT`s for 10 bookings) |
-| **Total** | **78** | **78 passed, 0 failed** |
+| Full test suite | `backend/.venv/Scripts/python.exe -m pytest backend/tests -q` | **98 passed** |
+| Ruff | `backend/.venv/Scripts/python.exe -m ruff check backend/app backend/tests` | Passed, no findings |
 
-Backend static check:
-- `ruff check app tests` -> `All checks passed!`
+| Test module | Count |
+|---|---:|
+| `test_auth.py` | 18 |
+| `test_bookings.py` | 15 |
+| `test_cancellations.py` | 8 |
+| `test_checkout.py` | 15 |
+| `test_e2e_journeys.py` | 5 |
+| `test_events.py` | 16 |
+| `test_health.py` | 2 |
+| `test_models.py` | 12 |
+| `test_security_and_reliability.py` | 7 |
+| **Total** | **98** |
 
----
+The checkout tests include ticket PDF generation/download persistence and public ticket verification, including attendee-name masking.
 
-## 4. Frontend Checks (`tsc`, `vitest`, `vite build`, `npm audit`)
+## Frontend
 
-| Check | Result | Notes |
+| Check | Command | Result |
 |---|---|---|
-| `npm run typecheck` (`tsc --noEmit`) | Passed | 0 TypeScript errors across `src/` and `src/__tests__/` |
-| `npm test` (`vitest run`) | **7 passed** | Login error & duplicate-submit guard, single `/auth/me` fetch on login, search filters & empty state, sold-out disabled state, `409` stale-inventory refresh, booking cancel & started-event guard, `AdminRoute` non-admin redirect |
-| `npm run build` (`tsc -b && vite build`) | Passed | Emits production `dist/` assets (`CSS` + `JS`) |
-| `npm audit` | **0 vulnerabilities** | Audited 247 packages |
+| Interaction tests | `npm --prefix frontend test` | **8 passed** |
+| TypeScript and production build | `npm --prefix frontend run build` | Passed (`tsc -b` and Vite build) |
+
+The frontend suite covers authentication, event discovery, checkout confirmation, booking cancellation, and route authorization. Ticket download controls have been removed from the frontend.
+
+## Warnings
+
+The backend suite passes with three dependency/configuration warnings: Starlette's `TestClient` integration with `httpx` is deprecated, Alembic falls back to a legacy `prepend_sys_path` separator, and one JWT security test uses a 27-byte test key. These warnings did not fail tests. A dependency audit and clean-database migration cycle were not rerun for this report.
