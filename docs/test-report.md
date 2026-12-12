@@ -35,8 +35,10 @@ The checkout tests include ticket PDF generation/download persistence and public
 
 | Check | Command | Result |
 |---|---|---|
+| Clean install | `npm ci` | Passed (246 packages installed; 0 vulnerabilities) |
 | Interaction tests | `npm --prefix frontend test` | **8 passed** |
-| TypeScript and production build | `npm --prefix frontend run build` | Passed (`tsc -b` and Vite build) |
+| TypeScript typecheck | `npm --prefix frontend run typecheck` | Passed |
+| Production build | `npm --prefix frontend run build` | Passed (Vite production build) |
 
 The frontend suite covers authentication, event discovery, checkout confirmation, booking cancellation, and route authorization. Ticket download controls have been removed from the frontend.
 
