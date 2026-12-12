@@ -13,7 +13,9 @@ COPY alembic.ini .
 COPY alembic ./alembic
 COPY app ./app
 
-RUN useradd --create-home --shell /bin/bash appuser
+RUN useradd --create-home --shell /bin/bash appuser \
+    && mkdir -p /app/generated_tickets \
+    && chown appuser:appuser /app/generated_tickets
 USER appuser
 
 EXPOSE 8000
