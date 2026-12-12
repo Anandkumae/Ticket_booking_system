@@ -1,12 +1,11 @@
 import uuid
-from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import Response
 
 from app.api.deps import CurrentUserDep, DbSessionDep, SettingsDep
 from app.core.config import Settings
-from app.models import Booking, Event, Ticket, TicketStatus
+from app.models import Event, Ticket
 from app.repositories.booking_repository import BookingRepository
 from app.schemas.ticket import TicketVerifyResponse
 from app.services.ticket_service import TicketService

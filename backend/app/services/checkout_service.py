@@ -6,7 +6,6 @@ from decimal import Decimal
 from app.core.security import hash_password
 from app.models import (
     Booking,
-    Event,
     PaymentStatus,
     Ticket,
     TicketStatus,
@@ -146,7 +145,7 @@ class CheckoutService:
             self.booking_repository.db.flush()
 
             ticket_codes: list[str] = []
-            for i in range(tickets):
+            for _ in range(tickets):
                 ticket_code = f"TKT-{uuid.uuid4().hex[:8].upper()}"
                 verification_token = self.ticket_service.generate_verification_token()
                 token_hash = hash_password(verification_token)

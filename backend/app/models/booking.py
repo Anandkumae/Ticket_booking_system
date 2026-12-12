@@ -113,7 +113,7 @@ class Booking(Base):
 
     user: Mapped[User] = relationship(back_populates="bookings")
     event: Mapped[Event] = relationship(back_populates="bookings")
-    tickets_rel: Mapped[list["Ticket"]] = relationship(
+    tickets_rel: Mapped[list[Ticket]] = relationship(
         back_populates="booking",
         cascade="all, delete-orphan",
         passive_deletes=True,

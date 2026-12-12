@@ -24,9 +24,11 @@ from app.services.booking_service import (
 from app.services.checkout_service import (
     CheckoutNotFoundError,
     DemoPaymentFailureError,
-    EventAlreadyStartedError as CheckoutEventAlreadyStartedError,
-    InsufficientSeatsError as CheckoutInsufficientSeatsError,
 )
+from app.services.checkout_service import (
+    EventAlreadyStartedError as CheckoutEventAlreadyStartedError,
+)
+from app.services.checkout_service import InsufficientSeatsError as CheckoutInsufficientSeatsError
 
 router = APIRouter(tags=["bookings"])
 
