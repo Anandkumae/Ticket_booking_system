@@ -1,0 +1,17 @@
+[project]
+name = "ticket-booking-backend"
+version = "0.1.0"
+description = "Event Ticket Booking System Backend"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-v"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

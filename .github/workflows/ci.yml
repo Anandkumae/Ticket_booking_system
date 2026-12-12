@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend Lint, Migrate & Test
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ticket_user
+          POSTGRES_PASSWORD: ticket_password
+          POSTGRES_DB: ticket_booking
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      APP_NAME: Event Ticket Booking System
+      APP_ENV: test
+      DEBUG: "false"
+      API_V1_PREFIX: /api/v1
+      DATABASE_URL: postgresql+psycopg://ticket_user:ticket_password@localhost:5432/ticket_booking
+      TEST_DATABASE_URL: postgresql+psycopg://ticket_user:ticket_password@localhost:5432/ticket_booking
+      SECRET_KEY: ci-test-secret-key-not-for-production
+      CORS_ORIGINS: '["http://localhost:5173"]'
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Ruff lint
+        run: ruff check app tests
+
+      - name: Run Alembic migrations
+        run: alembic upgrade head
+
+      - name: Run Pytest suite
+        run: pytest
+
+  frontend:
+    name: Frontend Typecheck & Build
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run frontend interaction tests
+        run: npm test
+
+      - name: Vite production build
+        run: npm run build
+
+      - name: Upload frontend build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 7
+
+  ci-summary:
+    name: Report Overall CI Result
+    needs: [backend, frontend]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Summarize workflow results
+        run: |
+          {
+            echo "## CI Pipeline Summary"
+            echo "- **Backend (Lint, Migrate, Pytest):** ${{ needs.backend.result }}"
+            echo "- **Frontend (Typecheck, Vitest, Build):** ${{ needs.frontend.result }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "${{ needs.backend.result }}" != "success" || "${{ needs.frontend.result }}" != "success" ]]; then
+            echo "::error::One or more CI jobs failed. See job details above."
+            exit 1
+          fi
