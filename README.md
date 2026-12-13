@@ -1,3 +1,4 @@
+The deployed project's link - https://ticket-booking-system-lyart.vercel.app/
 # Event Ticket Booking System
 
 A full-stack ticket booking application built with FastAPI, SQLAlchemy, PostgreSQL, React, TypeScript, and Tailwind CSS. It supports event discovery, authenticated checkout, ticket booking, booking cancellation, and administrator-managed events.
