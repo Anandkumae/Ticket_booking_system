@@ -3,10 +3,35 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Booking, BookingStatus, Event, User, UserRole
+
+
+def test_application_tables_enable_row_level_security(db_session: Session) -> None:
+    """Untrusted database roles cannot access application tables without policies."""
+    table_names = ("users", "events", "bookings", "tickets")
+
+    rls_state = {
+        table_name: db_session.execute(
+            text(
+                """
+                SELECT c.relrowsecurity, count(p.policyname)
+                FROM pg_class AS c
+                LEFT JOIN pg_policies AS p
+                    ON p.schemaname = 'public' AND p.tablename = c.relname
+                WHERE c.oid = to_regclass(:table_name)
+                GROUP BY c.relrowsecurity
+                """
+            ),
+            {"table_name": f"public.{table_name}"},
+        ).one()
+        for table_name in table_names
+    }
+
+    assert all(enabled and policy_count == 0 for enabled, policy_count in rls_state.values())
 
 
 def _make_user(

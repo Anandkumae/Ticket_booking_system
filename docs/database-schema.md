@@ -2,6 +2,17 @@
 
 This document describes the normalized PostgreSQL relational schema introduced in Phase 3, implemented via SQLAlchemy 2.x models and Alembic migrations.
 
+## Access Control
+
+The latest Alembic migration enables PostgreSQL row-level security (RLS) on
+`users`, `events`, `bookings`, and `tickets`. It intentionally creates no
+policies: untrusted database roles, including Supabase's `anon` and
+`authenticated` API roles, cannot read or modify these tables directly. The
+application accesses data through the FastAPI backend. Its database role must
+own these tables or have `BYPASSRLS`; do not expose that role's credentials to
+clients. RLS is enabled but not forced, so the table owner can continue to
+operate the backend.
+
 ---
 
 ## 1. Entity-Relationship Diagram
